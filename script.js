@@ -35,14 +35,14 @@ function collectRows(tableBody) {
   });
 }
 
-function drawTableSection(doc, title, x, y, rows) {
+function drawTableSection(doc, title, x, y, rows, tableWidth = 140) {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
   doc.text(title, x, y);
 
   y += 8;
   doc.setDrawColor(180);
-  doc.line(x, y, x + 140, y);
+  doc.line(x, y, x + tableWidth, y);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
@@ -63,10 +63,10 @@ function drawTableSection(doc, title, x, y, rows) {
   let totalW = calcWidths.reduce((a, b) => a + b, 0);
   let gap = 2;
   
-  if (totalW < 140) {
-    gap = (140 - totalW) / headers.length;
+  if (totalW < tableWidth) {
+    gap = (tableWidth - totalW) / headers.length;
   } else {
-    let maxTextW = 140 - (headers.length * 2);
+    let maxTextW = tableWidth - (headers.length * 2);
     let scale = maxTextW / totalW;
     calcWidths = calcWidths.map(w => w * scale);
     gap = 2;
@@ -119,6 +119,8 @@ function drawTableSection(doc, title, x, y, rows) {
 
     y += 8;
   });
+  
+  return y;
 }
 
 document.getElementById('generatePdf').addEventListener('click', () => {
@@ -128,7 +130,10 @@ document.getElementById('generatePdf').addEventListener('click', () => {
   }
 
   const { jsPDF } = window.jspdf;
-  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  const isMobile = window.innerWidth < 900;
+  
+  const orientation = isMobile ? 'portrait' : 'landscape';
+  const doc = new jsPDF({ orientation: orientation, unit: 'mm', format: 'a4' });
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
@@ -137,8 +142,14 @@ document.getElementById('generatePdf').addEventListener('click', () => {
   const vendorData = collectRows(vendorRows);
   const buyerData = collectRows(buyerRows);
 
-  drawTableSection(doc, 'Vendor', 5, 28, vendorData);
-  drawTableSection(doc, 'Buyer', 152, 28, buyerData);
+  if (isMobile) {
+    let currentY = 28;
+    currentY = drawTableSection(doc, 'Vendor', 10, currentY, vendorData, 190) + 20;
+    drawTableSection(doc, 'Buyer', 10, currentY, buyerData, 190);
+  } else {
+    drawTableSection(doc, 'Vendor', 5, 28, vendorData, 140);
+    drawTableSection(doc, 'Buyer', 152, 28, buyerData, 140);
+  }
 
   doc.save('vendor-buyer-record.pdf');
 });
