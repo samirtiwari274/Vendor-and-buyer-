@@ -55,7 +55,11 @@ function drawTableSection(doc, title, x, y, rows, tableWidth = 140) {
     if (index > 8) return;
     const values = [row.location, row.itemName, row.quantity, row.rate, row.phone, row.remarks];
     values.forEach((v, i) => {
-      let w = doc.getTextWidth(v || '-');
+      let displayStr = v || '-';
+      if (i === 0 && v && v.length > 0) {
+        displayStr = (v.startsWith('http') || v.includes('www.') || v.length > 15) ? 'View Link' : v;
+      }
+      let w = doc.getTextWidth(displayStr);
       if (w > calcWidths[i]) calcWidths[i] = w;
     });
   });
@@ -95,6 +99,12 @@ function drawTableSection(doc, title, x, y, rows, tableWidth = 140) {
     let cursorX = x;
     values.forEach((value, idx) => {
       let text = value || '-';
+      let isLink = false;
+      
+      if (idx === 0 && value && value.length > 0) {
+        text = (value.startsWith('http') || value.includes('www.') || value.length > 15) ? 'View Link' : value;
+        isLink = true;
+      }
       
       if (doc.getTextWidth(text) > widths[idx]) {
         while (doc.getTextWidth(text + '…') > widths[idx] && text.length > 0) {
@@ -103,7 +113,7 @@ function drawTableSection(doc, title, x, y, rows, tableWidth = 140) {
         text = text + '…';
       }
 
-      if (idx === 0 && text !== '-' && text !== '…' && value.length > 0) {
+      if (isLink) {
         let url = value;
         if (!url.startsWith('http://') && !url.startsWith('https://')) {
           url = 'https://' + url;
